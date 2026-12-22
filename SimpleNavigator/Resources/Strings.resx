@@ -13,28 +13,28 @@
   <data name="LanguageSlovak"><value>Slovak</value></data>
 
   <data name="GpsRetrieving"><value>GPS: retrieving GPS data...</value></data>
-  <data name="GpsCurrentFormat"><value>Current GPS: {0:F6}, {1:F6}</value></data>
-  <data name="GpsUnavailableWait"><value>GPS: Unavailable (pls wait...)</value></data>
+  <data name="GpsCurrentFormat"><value>My location · {0:F6}, {1:F6}</value></data>
+  <data name="GpsUnavailableWait"><value>Waiting for GPS signal…</value></data>
   <data name="GpsUpdateCanceled"><value>GPS: Update canceled</value></data>
   <data name="GpsUnavailableFormat"><value>GPS: Unavailable ({0})</value></data>
 
   <data name="CompassOn"><value>Compass: ON</value></data>
   <data name="CompassOff"><value>Compass: OFF</value></data>
 
-  <data name="StartNavigation"><value>🧭 Start Navigation</value></data>
+  <data name="StartNavigation"><value>Start navigation</value></data>
 
   <data name="TargetGpsPositionLabel"><value>🎯 Target GPS position:</value></data>
   <data name="TargetGpsNotAvailable"><value>Target GPS: N/A</value></data>
   <data name="TargetLocationFormat"><value>{0:F6}, {1:F6}</value></data>
 
-  <data name="DistanceNotAvailable"><value>Distance: N/A</value></data>
-  <data name="DistanceMetersFormat"><value>Distance: {0:F0} m</value></data>
-  <data name="DistanceKilometersFormat"><value>Distance: {0:F2} km</value></data>
+  <data name="DistanceNotAvailable"><value>—</value></data>
+  <data name="DistanceMetersFormat"><value>{0:F0} m</value></data>
+  <data name="DistanceKilometersFormat"><value>{0:F2} km</value></data>
 
-  <data name="SaveCurrentLocation"><value>💾 Save Current Location</value></data>
-  <data name="AddManualCoordinates"><value>📝 Add Manual Coordinates</value></data>
+  <data name="SaveCurrentLocation"><value>Save my location</value></data>
+  <data name="AddManualCoordinates"><value>＋ Enter coordinates</value></data>
   <data name="SelectSavedLocationLabel"><value>Select saved location:</value></data>
-  <data name="ChooseLocationTitle"><value>Choose location...</value></data>
+  <data name="ChooseLocationTitle"><value>Choose destination</value></data>
   <data name="EditSelectedLocation"><value>✏️ Edit Selected Location</value></data>
 
   <data name="SaveLocationTitle"><value>Save Location</value></data>
@@ -82,4 +82,30 @@
   <data name="ActionChangeCoordinates"><value>Change Coordinates</value></data>
 
   <data name="DeleteLocationConfirmFormat"><value>Are you sure you want to delete '{0}'?</value></data>
+  <data name="StopNavigation"><value>Stop navigation</value></data>
+  <data name="Places"><value>My places</value></data>
+  <data name="EmptyPlaces"><value>Save your location or enter coordinates to add your first destination.</value></data>
+  <data name="Settings"><value>Settings</value></data>
+  <data name="Back"><value>‹  Back</value></data>
+  <data name="Theme"><value>Appearance</value></data>
+  <data name="System"><value>System default</value></data>
+  <data name="Light"><value>Light</value></data>
+  <data name="Dark"><value>Dark</value></data>
+  <data name="Target"><value>Destination</value></data>
+  <data name="Direct"><value>Straight-line distance</value></data>
+  <data name="Edit"><value>Edit</value></data>
+  <data name="Right"><value>Turn {0}° right</value></data>
+  <data name="Left"><value>Turn {0}° left</value></data>
+  <data name="Ahead"><value>Continue straight</value></data>
+  <data name="Near"><value>Near destination</value></data>
+  <data name="Angles"><value>Heading {0}°  ·  Bearing {1}°</value></data>
+  <data name="NoCompass"><value>Compass unavailable</value></data>
+  <data name="Ready"><value>Destination selected</value></data>
+  <data name="Waiting"><value>Waiting for compass…</value></data>
+  <data name="GpsOff"><value>GPS unavailable</value></data>
+  <data name="EnableGps"><value>Turn on GPS on your phone</value></data>
+  <data name="AllowLocation"><value>Allow location access</value></data>
+  <data name="LocationDenied"><value>Location access is off</value></data>
+  <data name="PermissionPath"><value>Permissions → Location</value></data>
+  <data name="LocationSettingsFallback"><value>Open your phone’s settings and turn on Location.</value></data>
 </root>

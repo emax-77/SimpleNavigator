@@ -3,6 +3,7 @@ using Microsoft.Maui.Controls.Xaml;
 
 namespace SimpleNavigator.Localization;
 
+[AcceptEmptyServiceProvider]
 [ContentProperty(nameof(Key))]
 public sealed class TranslateExtension : IMarkupExtension<BindingBase>
 {

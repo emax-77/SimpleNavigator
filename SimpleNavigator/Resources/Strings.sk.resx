@@ -13,28 +13,28 @@
   <data name="LanguageSlovak"><value>Slovenčina</value></data>
 
   <data name="GpsRetrieving"><value>GPS: získavam údaje...</value></data>
-  <data name="GpsCurrentFormat"><value>Aktuálna GPS: {0:F6}, {1:F6}</value></data>
-  <data name="GpsUnavailableWait"><value>GPS: Nedostupné (čakaj...)</value></data>
+  <data name="GpsCurrentFormat"><value>Moja poloha · {0:F6}, {1:F6}</value></data>
+  <data name="GpsUnavailableWait"><value>Čakám na signál GPS…</value></data>
   <data name="GpsUpdateCanceled"><value>GPS: Aktualizácia zrušená</value></data>
-  <data name="GpsUnavailableFormat"><value>GPS: Nedostupné (GPS nie je dostupné alebo je vypnuté)</value></data>
+  <data name="GpsUnavailableFormat"><value>GPS je nedostupné alebo vypnuté ({0})</value></data>
 
   <data name="CompassOn"><value>Kompas: ZAPNUTÝ</value></data>
   <data name="CompassOff"><value>Kompas: VYPNUTÝ</value></data>
 
-  <data name="StartNavigation"><value>🧭 Spustiť navigáciu</value></data>
+  <data name="StartNavigation"><value>Spustiť navigáciu</value></data>
 
   <data name="TargetGpsPositionLabel"><value>🎯 Cieľová GPS pozícia:</value></data>
   <data name="TargetGpsNotAvailable"><value>Cieľová GPS: </value></data>
   <data name="TargetLocationFormat"><value>{0:F6}, {1:F6}</value></data>
 
-  <data name="DistanceNotAvailable"><value>Vzdialenosť: </value></data>
-  <data name="DistanceMetersFormat"><value>Vzdialenosť: {0:F0} m</value></data>
-  <data name="DistanceKilometersFormat"><value>Vzdialenosť: {0:F2} km</value></data>
+  <data name="DistanceNotAvailable"><value>—</value></data>
+  <data name="DistanceMetersFormat"><value>{0:F0} m</value></data>
+  <data name="DistanceKilometersFormat"><value>{0:F2} km</value></data>
 
-  <data name="SaveCurrentLocation"><value>💾 Uložiť aktuálnu polohu</value></data>
-  <data name="AddManualCoordinates"><value>📝 Pridať manuálne súradnice</value></data>
+  <data name="SaveCurrentLocation"><value>Uložiť moju polohu</value></data>
+  <data name="AddManualCoordinates"><value>＋ Zadať súradnice</value></data>
   <data name="SelectSavedLocationLabel"><value>Vyber uloženú polohu:</value></data>
-  <data name="ChooseLocationTitle"><value>Vyber polohu...</value></data>
+  <data name="ChooseLocationTitle"><value>Vybrať cieľ</value></data>
   <data name="EditSelectedLocation"><value>✏️ Upraviť vybranú polohu</value></data>
 
   <data name="SaveLocationTitle"><value>Uložiť polohu</value></data>
@@ -82,4 +82,30 @@
   <data name="ActionChangeCoordinates"><value>Zmeniť súradnice</value></data>
 
   <data name="DeleteLocationConfirmFormat"><value>Naozaj chcete vymazať '{0}'?</value></data>
+  <data name="StopNavigation"><value>Ukončiť navigáciu</value></data>
+  <data name="Places"><value>Moje miesta</value></data>
+  <data name="EmptyPlaces"><value>Prvý cieľ pridáš uložením svojej polohy alebo zadaním súradníc.</value></data>
+  <data name="Settings"><value>Nastavenia</value></data>
+  <data name="Back"><value>‹  Späť</value></data>
+  <data name="Theme"><value>Vzhľad</value></data>
+  <data name="System"><value>Podľa systému</value></data>
+  <data name="Light"><value>Svetlý</value></data>
+  <data name="Dark"><value>Tmavý</value></data>
+  <data name="Target"><value>Cieľ</value></data>
+  <data name="Direct"><value>Vzdušnou čiarou</value></data>
+  <data name="Edit"><value>Upraviť</value></data>
+  <data name="Right"><value>Otoč sa o {0}° doprava</value></data>
+  <data name="Left"><value>Otoč sa o {0}° doľava</value></data>
+  <data name="Ahead"><value>Pokračuj rovno</value></data>
+  <data name="Near"><value>Si blízko cieľa</value></data>
+  <data name="Angles"><value>Smer telefónu {0}°  ·  Azimut cieľa {1}°</value></data>
+  <data name="NoCompass"><value>Kompas nie je dostupný</value></data>
+  <data name="Ready"><value>Cieľ je vybraný</value></data>
+  <data name="Waiting"><value>Čakám na kompas…</value></data>
+  <data name="GpsOff"><value>GPS nedostupné</value></data>
+  <data name="EnableGps"><value>Zapnite GPS v telefóne</value></data>
+  <data name="AllowLocation"><value>Povoľte prístup k polohe</value></data>
+  <data name="LocationDenied"><value>Prístup k polohe je vypnutý</value></data>
+  <data name="PermissionPath"><value>Povolenia → Poloha</value></data>
+  <data name="LocationSettingsFallback"><value>Otvorte nastavenia telefónu a zapnite položku Poloha.</value></data>
 </root>

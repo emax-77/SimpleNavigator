@@ -16,7 +16,7 @@ namespace SimpleNavigator
 
     public class SavedLocation : INotifyPropertyChanged
     {
-        private string? _name;
+        private string _name = "";
         private double _latitude;
         private double _longitude;
 
@@ -50,12 +50,17 @@ namespace SimpleNavigator
             }
         }
 
-        public string DisplayText => $"{Name} ({Latitude:F6}, {Longitude:F6})";
+        public string Coordinates => string.Format(LocalizationResourceManager.Instance.CurrentCulture,
+            LocalizationResourceManager.Instance["TargetLocationFormat"], Latitude, Longitude);
+        public string DisplayText => $"{Name} ({Coordinates})";
+        public void RefreshCoordinates() => OnPropertyChanged(nameof(Coordinates));
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
         protected virtual void OnPropertyChanged(string propertyName)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            if (propertyName is nameof(Latitude) or nameof(Longitude)) RefreshCoordinates();
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayText)));
         }
     }
 
@@ -63,14 +68,18 @@ namespace SimpleNavigator
     {
         private sealed record LanguageOption(string Name, string CultureCode);
 
-        private Location targetLocation = null;
-        private bool isCompassActive = false;
-        private IDispatcherTimer gpsTimer;
-        private bool isUpdatingLocation = false;
-        private CancellationTokenSource gpsCancellationTokenSource;
-        private Location lastKnownLocation;
-        private ObservableCollection<SavedLocation> savedLocations;
-        private SavedLocation selectedLocation;
+        private readonly CompassDial dial = new();
+        private readonly ObservableCollection<SavedLocation> savedLocations = new();
+        private Location? targetLocation;
+        private Location? lastKnownLocation;
+        private SavedLocation? selectedLocation;
+        private double? heading;
+        private bool isCompassActive;
+        private IDispatcherTimer? gpsTimer;
+        private bool isUpdatingLocation;
+        private CancellationTokenSource? gpsCancellationTokenSource;
+        private string gpsStatus = "GpsRetrieving";
+        private string gpsError = "";
         private bool isUpdatingLanguage;
         private List<LanguageOption> languageOptions = [];
         private Picker LanguagePickerControl => this.FindByName<Picker>("LanguagePicker");
@@ -78,35 +87,33 @@ namespace SimpleNavigator
         public MainPage()
         {
             InitializeComponent();
-            Compass.ReadingChanged += OnCompassChanged;
-
-            savedLocations = new ObservableCollection<SavedLocation>();
-            SavedLocationsPicker.ItemsSource = savedLocations;
-
-            languageOptions = BuildLanguageOptions();
+            Dial.Drawable = dial;
+            Places.ItemsSource = savedLocations;
             RefreshLanguagePicker();
 
             LoadSavedLocations();
-            UpdateLocationListVisibility();
+
             ApplyCulture();
         }
 
         protected override void OnAppearing()
         {
             base.OnAppearing();
+            Application.Current!.RequestedThemeChanged += ThemeChanged;
+            Compass.ReadingChanged += OnCompassChanged;
+            Window.Resumed += OnWindowResumed;
             StartGpsUpdates();
+            _ = UpdateGpsLocation();
         }
 
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
+            Application.Current!.RequestedThemeChanged -= ThemeChanged;
+            Compass.ReadingChanged -= OnCompassChanged;
+            Window.Resumed -= OnWindowResumed;
             StopGpsUpdates();
-            if (isCompassActive)
-            {
-                Compass.Stop();
-                isCompassActive = false;
-            }
-
+            StopNavigation();
             SaveLocationsToStorage();
         }
 
@@ -155,56 +162,130 @@ namespace SimpleNavigator
 
         private void ApplyCulture()
         {
-            UpdateCompassStatusLabel();
+            ThemePicker.ItemsSource = new[] { L("System"), L("Light"), L("Dark") };
+            ThemePicker.SelectedIndex = Preferences.Default.Get("ThemeIndex", 0);
+            foreach (var place in savedLocations) place.RefreshCoordinates();
             UpdateTargetLabel();
-            UpdateDistanceDisplay();
             UpdateGpsLabel();
+            UpdateDistanceDisplay();
         }
 
-        private void UpdateCompassStatusLabel()
+        private void ThemeChanged(object? sender, AppThemeChangedEventArgs e) => Dial.Invalidate();
+
+        private void OnThemeChanged(object sender, EventArgs e)
         {
-            if (isCompassActive)
-            {
-                CompassStatusLabel.Text = L("CompassOn");
-                CompassStatusLabel.TextColor = Colors.Green;
-            }
-            else
-            {
-                CompassStatusLabel.Text = L("CompassOff");
-                CompassStatusLabel.TextColor = Colors.Red;
-            }
+            if (ThemePicker.SelectedIndex < 0) return;
+            Preferences.Default.Set("ThemeIndex", ThemePicker.SelectedIndex);
+            App.ApplyTheme();
+            Dial.Invalidate();
+        }
+
+        private void OpenPlaces(object sender, EventArgs e)
+        {
+            Dashboard.IsVisible = false;
+            PlacesPanel.IsVisible = true;
+        }
+
+        private void OpenSettings(object sender, EventArgs e)
+        {
+            Dashboard.IsVisible = false;
+            SettingsPanel.IsVisible = true;
+        }
+
+        private void GoHome(object sender, EventArgs e)
+        {
+            PlacesPanel.IsVisible = SettingsPanel.IsVisible = false;
+            Dashboard.IsVisible = true;
+            Dial.Invalidate();
+        }
+
+        protected override bool OnBackButtonPressed()
+        {
+            if (Dashboard.IsVisible) return base.OnBackButtonPressed();
+            GoHome(this, EventArgs.Empty);
+            return true;
+        }
+
+        protected override void OnSizeAllocated(double width, double height)
+        {
+            base.OnSizeAllocated(width, height);
+            if (Dial != null && height > 0)
+                Dial.HeightRequest = Math.Clamp(height - 395, 205, 310);
         }
 
         private void UpdateTargetLabel()
         {
-            if (targetLocation == null)
-            {
-                TargetLocationLabel.Text = L("TargetGpsNotAvailable");
-                return;
-            }
-
-            TargetLocationLabel.Text = string.Format(
-                CultureInfo.CurrentCulture,
-                L("TargetLocationFormat"),
-                targetLocation.Latitude,
-                targetLocation.Longitude);
+            TargetName.Text = selectedLocation?.Name ?? L("ChooseLocationTitle");
+            TargetLocationLabel.Text = selectedLocation?.Coordinates;
+            TargetLocationLabel.IsVisible = selectedLocation != null;
         }
+
+        private static string Format(string key, params object[] values) =>
+            string.Format(LocalizationResourceManager.Instance.CurrentCulture, L(key), values);
+
+        private bool NeedsPermission => gpsStatus == "AllowLocation";
+        private bool NeedsSettings => NeedsPermission || gpsStatus == "EnableGps";
 
         private void UpdateGpsLabel()
         {
-            if (lastKnownLocation != null)
+            AccuracyLabel.Text = lastKnownLocation == null
+                ? (gpsStatus == "GpsRetrieving" ? "GPS …" : L("GpsOff"))
+                : lastKnownLocation.Accuracy is double accuracy ? $"GPS ± {accuracy:F0} m" : "GPS";
+            GpsLabel.IsVisible = !NeedsSettings;
+#if ANDROID
+            LocationSettingsButton.IsVisible = NeedsSettings;
+            if (NeedsSettings) LocationSettingsButton.Text = L(gpsStatus);
+            PermissionHint.IsVisible = NeedsPermission;
+            HeadingLabel.IsVisible = !LocationSettingsButton.IsVisible;
+#endif
+            GpsLabel.Text = lastKnownLocation == null ? Format(gpsStatus, gpsError)
+                : Format("GpsCurrentFormat", lastKnownLocation.Latitude, lastKnownLocation.Longitude);
+        }
+
+        private void OnWindowResumed(object? sender, EventArgs e)
+        {
+            _ = UpdateGpsLocation();
+        }
+
+        private void OpenLocationSettings(object sender, EventArgs e)
+        {
+#if ANDROID
+            ShowSettings(NeedsPermission);
+#endif
+        }
+
+#if ANDROID
+        private void ShowSettings(bool permissions)
+        {
+            try
             {
-                GpsLabel.Text = string.Format(
-                    CultureInfo.CurrentCulture,
-                    L("GpsCurrentFormat"),
-                    lastKnownLocation.Latitude,
-                    lastKnownLocation.Longitude);
+                if (permissions)
+                {
+                    AppInfo.Current.ShowSettingsUI();
+                    return;
+                }
+                using var intent = new Android.Content.Intent(Android.Provider.Settings.ActionLocationSourceSettings);
+                Platform.CurrentActivity!.StartActivity(intent);
             }
-            else
+            catch (Exception ex) when (ex is Android.Content.ActivityNotFoundException or Java.Lang.SecurityException)
             {
-                GpsLabel.Text = L("GpsRetrieving");
+                _ = DisplayAlert(L("Settings"), L(permissions ? "PermissionPath" : "LocationSettingsFallback"), L("OkButton"));
             }
         }
+
+        private static async Task<bool> HasLocationPermission()
+        {
+            var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+            // Ask once, never reopen the system prompt on every GPS timer tick.
+            if (!Preferences.Default.Get("LocationPermissionAsked", false))
+            {
+                if (status != PermissionStatus.Granted && !Permissions.ShouldShowRationale<Permissions.LocationWhenInUse>())
+                    status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+                Preferences.Default.Set("LocationPermissionAsked", true);
+            }
+            return status == PermissionStatus.Granted;
+        }
+#endif
 
         private async Task UpdateGpsLocation()
         {
@@ -213,67 +294,52 @@ namespace SimpleNavigator
             isUpdatingLocation = true;
             try
             {
+#if ANDROID
+                if (!await HasLocationPermission())
+                {
+                    lastKnownLocation = null;
+                    gpsStatus = "AllowLocation";
+                    return;
+                }
+#endif
                 gpsCancellationTokenSource = new CancellationTokenSource();
                 var request = new GeolocationRequest(GeolocationAccuracy.Medium);
 
                 var location = await Geolocation.Default.GetLocationAsync(request, gpsCancellationTokenSource.Token);
 
-                if (location != null)
-                {
-                    double distance = 0;
-                    if (lastKnownLocation != null)
-                    {
-                        distance = location.CalculateDistance(lastKnownLocation, DistanceUnits.Kilometers);
-                    }
-
-                    lastKnownLocation = location;
-
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        GpsLabel.Text = string.Format(
-                            CultureInfo.CurrentCulture,
-                            L("GpsCurrentFormat"),
-                            location.Latitude,
-                            location.Longitude);
-                        UpdateDistanceDisplay();
-                    });
-
-                    if (distance > 0.005)
-                    {
-                        gpsTimer.Interval = TimeSpan.FromSeconds(1);
-                    }
-                    else
-                    {
-                        gpsTimer.Interval = TimeSpan.FromSeconds(5);
-                    }
-                }
-                else
-                {
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        GpsLabel.Text = L("GpsUnavailableWait");
-                    });
-                }
+                gpsTimer!.Interval = TimeSpan.FromSeconds(location != null && lastKnownLocation != null &&
+                    location.CalculateDistance(lastKnownLocation, DistanceUnits.Kilometers) > 0.005 ? 1 : 5);
+                lastKnownLocation = location;
+                gpsStatus = "GpsUnavailableWait";
+            }
+            catch (PermissionException)
+            {
+                lastKnownLocation = null;
+                gpsStatus = "AllowLocation";
+            }
+            catch (FeatureNotEnabledException)
+            {
+                lastKnownLocation = null;
+                gpsStatus = "EnableGps";
             }
             catch (OperationCanceledException)
             {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    GpsLabel.Text = L("GpsUpdateCanceled");
-                });
+                lastKnownLocation = null;
+                gpsStatus = "GpsUpdateCanceled";
             }
             catch (Exception ex)
             {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    GpsLabel.Text = string.Format(CultureInfo.CurrentCulture, L("GpsUnavailableFormat"), ex.Message);
-                });
+                lastKnownLocation = null;
+                gpsStatus = "GpsUnavailableFormat";
+                gpsError = ex.Message;
             }
             finally
             {
                 isUpdatingLocation = false;
                 gpsCancellationTokenSource?.Dispose();
                 gpsCancellationTokenSource = null;
+                UpdateGpsLabel();
+                UpdateDistanceDisplay();
             }
         }
 
@@ -305,6 +371,14 @@ namespace SimpleNavigator
         {
             try
             {
+#if ANDROID
+                if (!await HasLocationPermission())
+                {
+                    if (await DisplayAlert(L("AllowLocation"), L("PermissionPath"), L("Settings"), L("CancelButton")))
+                        ShowSettings(true);
+                    return;
+                }
+#endif
                 var request = new GeolocationRequest(GeolocationAccuracy.High);
                 var location = await Geolocation.Default.GetLocationAsync(request);
 
@@ -328,7 +402,6 @@ namespace SimpleNavigator
 
                         savedLocations.Add(savedLocation);
                         SaveLocationsToStorage();
-                        UpdateLocationListVisibility();
 
                         await DisplayAlert(
                             L("SuccessTitle"),
@@ -397,7 +470,6 @@ namespace SimpleNavigator
 
                         savedLocations.Add(savedLocation);
                         SaveLocationsToStorage();
-                        UpdateLocationListVisibility();
 
                         await DisplayAlert(
                             L("SuccessTitle"),
@@ -425,30 +497,25 @@ namespace SimpleNavigator
 
         private void OnLocationSelected(object sender, EventArgs e)
         {
-            var picker = sender as Picker;
-            if (picker.SelectedItem is SavedLocation location)
-            {
-                selectedLocation = location;
-                targetLocation = new Location(location.Latitude, location.Longitude);
-                UpdateTargetLabel();
-                UpdateDistanceDisplay();
-            }
+            if (sender is not Button { BindingContext: SavedLocation location }) return;
+            if (selectedLocation != location) StopNavigation();
+            selectedLocation = location;
+            targetLocation = new Location(location.Latitude, location.Longitude);
+            UpdateTargetLabel();
+            UpdateDistanceDisplay();
+            GoHome(sender, e);
         }
 
         private async void OnEditLocationClicked(object sender, EventArgs e)
         {
-            if (selectedLocation == null)
-            {
-                await DisplayAlert(L("ErrorTitle"), L("SelectLocationFirstError"), L("OkButton"));
-                return;
-            }
+            if (sender is not Button { BindingContext: SavedLocation location }) return;
 
             var renameAction = L("ActionRename");
             var changeCoordinatesAction = L("ActionChangeCoordinates");
             var deleteAction = L("ActionDelete");
 
             string action = await DisplayActionSheet(
-                string.Format(CultureInfo.CurrentCulture, L("EditLocationActionSheetTitle"), selectedLocation.Name),
+                string.Format(CultureInfo.CurrentCulture, L("EditLocationActionSheetTitle"), location.Name),
                 L("CancelButton"),
                 deleteAction,
                 renameAction,
@@ -457,13 +524,13 @@ namespace SimpleNavigator
             switch (action)
             {
                 case var _ when action == renameAction:
-                    await RenameLocation(selectedLocation);
+                    await RenameLocation(location);
                     break;
                 case var _ when action == changeCoordinatesAction:
-                    await ChangeCoordinates(selectedLocation);
+                    await ChangeCoordinates(location);
                     break;
                 case var _ when action == deleteAction:
-                    await DeleteLocation(selectedLocation);
+                    await DeleteLocation(location);
                     break;
             }
         }
@@ -480,6 +547,7 @@ namespace SimpleNavigator
             if (!string.IsNullOrWhiteSpace(newName) && newName.Trim() != location.Name)
             {
                 location.Name = newName.Trim();
+                UpdateTargetLabel();
                 SaveLocationsToStorage();
                 await DisplayAlert(L("SuccessTitle"), L("LocationRenamedSuccess"), L("OkButton"));
             }
@@ -515,6 +583,7 @@ namespace SimpleNavigator
                 {
                     location.Latitude = lat;
                     location.Longitude = lon;
+                    SaveLocationsToStorage();
 
                     if (selectedLocation == location)
                     {
@@ -552,66 +621,59 @@ namespace SimpleNavigator
                 {
                     selectedLocation = null;
                     targetLocation = null;
-                    TargetLocationLabel.Text = L("TargetGpsNotAvailable");
-                    DistanceLabel.Text = L("DistanceNotAvailable");
-                    DistanceLabel.TextColor = Colors.White;
-                    SavedLocationsPicker.SelectedItem = null;
+                    StopNavigation();
+                    UpdateTargetLabel();
                 }
-                UpdateLocationListVisibility();
                 SaveLocationsToStorage();
                 await DisplayAlert(L("SuccessTitle"), L("LocationDeletedSuccess"), L("OkButton"));
             }
         }
 
-        private void UpdateLocationListVisibility()
+        private void StopNavigation()
         {
-            bool hasLocations = savedLocations.Count > 0;
-            SavedLocationsPicker.IsVisible = hasLocations;
-            EditLocationButton.IsVisible = hasLocations;
-
-            if (!hasLocations)
-            {
-                SavedLocationsPicker.SelectedItem = null;
-                selectedLocation = null;
-            }
+            if (isCompassActive) Compass.Stop();
+            isCompassActive = false;
+            heading = null;
+            UpdateDistanceDisplay();
         }
 
-        private void OnShowDirectionClicked(object sender, EventArgs e)
+        private async void OnShowDirectionClicked(object sender, EventArgs e)
         {
             if (targetLocation == null)
             {
-                DisplayAlert(L("ErrorTitle"), L("SelectTargetFirstError"), L("OkButton"));
+                OpenPlaces(sender, e);
+                return;
+            }
+            if (isCompassActive)
+            {
+                StopNavigation();
                 return;
             }
 
-            isCompassActive = !isCompassActive;
-
-            if (isCompassActive)
+            try
             {
                 Compass.Start(SensorSpeed.UI);
+                isCompassActive = true;
+                UpdateDistanceDisplay();
             }
-            else
+            catch (Exception ex)
             {
-                Compass.Stop();
+                StopNavigation();
+                await DisplayAlert(L("NoCompass"), ex.Message, L("OkButton"));
             }
-
-            UpdateCompassStatusLabel();
         }
 
-        private void OnCompassChanged(object sender, CompassChangedEventArgs e)
+        private void OnCompassChanged(object? sender, CompassChangedEventArgs e)
         {
-            if (targetLocation == null || lastKnownLocation == null) return;
-
-            double bearingToTarget = GetBearing(lastKnownLocation, targetLocation);
-            double heading = e.Reading.HeadingMagneticNorth;
-            double rotation = (bearingToTarget - heading + 360) % 360;
-
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                ArrowContainer.Rotation = rotation;
-                CompassRose.Rotation = -heading;
-                HeadingLabel.Text = $"{(int)heading}°";
-                UpdateDistanceDisplay();
+                if (!isCompassActive) return;
+                double next = e.Reading.HeadingMagneticNorth;
+                // Smooth across magnetic north using the shorter arc.
+                if (heading is double previous)
+                    next = (previous + 0.35 * ((next - previous + 540) % 360 - 180) + 360) % 360;
+                heading = next;
+                UpdateGuidance();
             });
         }
 
@@ -639,7 +701,7 @@ namespace SimpleNavigator
             if (string.IsNullOrWhiteSpace(input))
                 return false;
 
-            if (double.TryParse(input, out result))
+            if (double.TryParse(input, NumberStyles.Float, LocalizationResourceManager.Instance.CurrentCulture, out result))
                 return true;
 
             if (double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out result))
@@ -691,7 +753,7 @@ namespace SimpleNavigator
                         {
                             var savedLocation = new SavedLocation
                             {
-                                Name = item.Name,
+                                Name = item.Name ?? "",
                                 Latitude = item.Latitude,
                                 Longitude = item.Longitude
                             };
@@ -706,34 +768,57 @@ namespace SimpleNavigator
             }
         }
 
+        private double? distanceMeters;
+        private double bearing;
+
         private void UpdateDistanceDisplay()
         {
-            if (targetLocation == null || lastKnownLocation == null)
+            StopButton.IsVisible = isCompassActive;
+            NavigateButton.IsVisible = !isCompassActive;
+            NavigateButton.Text = L(targetLocation == null ? "Places" : "StartNavigation");
+            Guidance.IsVisible = targetLocation != null;
+            distanceMeters = null;
+            if (targetLocation != null && lastKnownLocation != null)
             {
-                DistanceLabel.Text = L("DistanceNotAvailable");
-                DistanceLabel.TextColor = Colors.White;
-                return;
+                distanceMeters = lastKnownLocation.CalculateDistance(targetLocation, DistanceUnits.Kilometers) * 1000;
+                bearing = GetBearing(lastKnownLocation, targetLocation);
             }
-
-            double distanceKm = lastKnownLocation.CalculateDistance(targetLocation, DistanceUnits.Kilometers);
-
-            if (distanceKm < 1.0)
+            DistanceLabel.Text = distanceMeters switch
             {
-                double distanceM = distanceKm * 1000;
-                DistanceLabel.Text = string.Format(CultureInfo.CurrentCulture, L("DistanceMetersFormat"), distanceM);
+                null => L("DistanceNotAvailable"),
+                < 1000 => Format("DistanceMetersFormat", distanceMeters.Value),
+                _ => Format("DistanceKilometersFormat", distanceMeters.Value / 1000)
+            };
+            UpdateGuidance();
+        }
 
-                if (distanceM < 10)
-                    DistanceLabel.TextColor = Colors.LimeGreen;
-                else if (distanceM < 50)
-                    DistanceLabel.TextColor = Colors.Yellow;
-                else
-                    DistanceLabel.TextColor = Colors.Orange;
-            }
+        private void UpdateGuidance()
+        {
+            dial.Heading = heading ?? 0;
+            dial.Turn = null;
+            HeadingLabel.Text = NeedsSettings
+                ? L(gpsStatus)
+                : L(isCompassActive ? "CompassOn" : "CompassOff");
+            if (lastKnownLocation == null)
+                Guidance.Text = L(NeedsPermission ? "LocationDenied" : gpsStatus == "GpsRetrieving" ? gpsStatus : "GpsOff");
+            else if (!isCompassActive)
+                Guidance.Text = L("Ready");
+            else if (heading == null)
+                Guidance.Text = L("Waiting");
             else
             {
-                DistanceLabel.Text = string.Format(CultureInfo.CurrentCulture, L("DistanceKilometersFormat"), distanceKm);
-                DistanceLabel.TextColor = Colors.Red;
+                double turn = (bearing - heading.Value + 540) % 360 - 180;
+                HeadingLabel.Text = Format("Angles", Math.Round(heading.Value) % 360, Math.Round(bearing) % 360);
+                if (distanceMeters < 10)
+                    Guidance.Text = L("Near");
+                else
+                {
+                    dial.Turn = turn;
+                    Guidance.Text = Math.Abs(turn) < 5 ? L("Ahead")
+                        : Format(turn > 0 ? "Right" : "Left", Math.Round(Math.Abs(turn)));
+                }
             }
+            Dial.Invalidate();
         }
     }
 }

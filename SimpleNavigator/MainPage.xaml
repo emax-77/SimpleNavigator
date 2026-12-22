@@ -1,292 +1,134 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:localization="clr-namespace:SimpleNavigator.Localization"
-             x:Class="SimpleNavigator.MainPage">
-    <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="15" BackgroundColor="Black">
-            
-            <!-- GPS + Compass -->
-            <Border BackgroundColor="#1a1a1a" Stroke="#333" StrokeShape="RoundRectangle 10" Padding="15" Margin="0,10">
-                <VerticalStackLayout Spacing="10">
-                    <!-- GPS Position -->
-                    <Label x:Name="GpsLabel" 
-                           Text="{localization:Translate Key=GpsRetrieving}" 
-                           FontSize="16" 
-                           HorizontalTextAlignment="Center" 
-                           TextColor="White" />
+             xmlns:loc="clr-namespace:SimpleNavigator.Localization"
+             xmlns:local="clr-namespace:SimpleNavigator"
+             x:Class="SimpleNavigator.MainPage"
+             BackgroundColor="{AppThemeBinding Light=#EFF5F4, Dark=#0C191E}">
+    <ContentPage.Resources>
+        <Style TargetType="Label">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#102930, Dark=#F2FAF9}"/>
+            <Setter Property="FontFamily" Value="OpenSansRegular"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <Style TargetType="Label" x:Key="Detail">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#50686E, Dark=#A8BCC3}"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent"/>
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#00766A, Dark=#55E4BF}"/>
+            <Setter Property="MinimumHeightRequest" Value="48"/>
+            <Setter Property="FontFamily" Value="OpenSansSemibold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="TextTransform" Value="None"/>
+            <Setter Property="CornerRadius" Value="15"/>
+            <Setter Property="Padding" Value="10,6"/>
+        </Style>
+        <Style TargetType="Border">
+            <Setter Property="StrokeShape" Value="RoundRectangle 16"/>
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#15272E}"/>
+            <Setter Property="Stroke" Value="{AppThemeBinding Light=#D0DEDE, Dark=#30444C}"/>
+        </Style>
+    </ContentPage.Resources>
 
-                    <!-- Compass Status -->
-                    <Label x:Name="CompassStatusLabel" 
-                           Text="{localization:Translate Key=CompassOff}" 
-                           FontSize="16" 
-                           TextColor="Red" 
-                           HorizontalTextAlignment="Center" />
-                </VerticalStackLayout>
-            </Border>
-                 
-            <!-- Navigation -->
-            <Border BackgroundColor="#1a1a1a" Stroke="#333" StrokeShape="RoundRectangle 10" Padding="15">
-                <VerticalStackLayout Spacing="15">
-                    
-                    <!-- Navigate Button -->
-                    <Button x:Name="NavigateButton" 
-                            Text="{localization:Translate Key=StartNavigation}" 
-                            Clicked="OnShowDirectionClicked" 
-                            BackgroundColor="Orange" 
-                            TextColor="White" 
-                            FontSize="18"/>
-
-                    <!-- Compass -->
-                    <Grid x:Name="CompassContainer" 
-                          HeightRequest="280" 
-                          WidthRequest="280" 
-                          HorizontalOptions="Center"
-                          VerticalOptions="Center">
-
-                        <!-- Outer compass ring -->
-                        <Ellipse WidthRequest="280" 
-                                 HeightRequest="280"
-                                 Stroke="#FF8C00"
-                                 StrokeThickness="3"
-                                 Fill="#0a0a0a"
-                                 HorizontalOptions="Center"
-                                 VerticalOptions="Center" />
-
-                        <!-- Inner compass ring -->
-                        <Ellipse WidthRequest="260" 
-                                 HeightRequest="260"
-                                 Stroke="#333"
-                                 StrokeThickness="1"
-                                 Fill="Transparent"
-                                 HorizontalOptions="Center"
-                                 VerticalOptions="Center" />
-
-                        <!-- Rotating compass rose -->
-                        <Grid x:Name="CompassRose" 
-                              WidthRequest="240" 
-                              HeightRequest="240"
-                              Rotation="0"
-                              HorizontalOptions="Center"
-                              VerticalOptions="Center">
-
-                            <!-- Degree marks -->
-                            <Ellipse WidthRequest="230" 
-                                     HeightRequest="230"
-                                     Stroke="#444"
-                                     StrokeThickness="1"
-                                     Fill="Transparent" />
-
-                            <!-- North  -->
-                            <Label Text="N" 
-                                   FontSize="24" 
-                                   FontAttributes="Bold"
-                                   TextColor="#FF4444"
-                                   HorizontalOptions="Center"
-                                   VerticalOptions="Start"
-                                   Margin="0,5,0,0" />
-
-                            <!-- East -->
-                            <Label Text="E" 
-                                   FontSize="20" 
-                                   FontAttributes="Bold"
-                                   TextColor="White"
-                                   HorizontalOptions="End"
-                                   VerticalOptions="Center"
-                                   Margin="0,0,10,0" />
-
-                            <!-- South -->
-                            <Label Text="S" 
-                                   FontSize="20" 
-                                   FontAttributes="Bold"
-                                   TextColor="White"
-                                   HorizontalOptions="Center"
-                                   VerticalOptions="End"
-                                   Margin="0,0,0,5" />
-
-                            <!-- West -->
-                            <Label Text="W" 
-                                   FontSize="20" 
-                                   FontAttributes="Bold"
-                                   TextColor="White"
-                                   HorizontalOptions="Start"
-                                   VerticalOptions="Center"
-                                   Margin="10,0,0,0" />
-
-                            <!-- NE -->
-                            <Label Text="NE" 
-                                   FontSize="14" 
-                                   TextColor="#999"
-                                   HorizontalOptions="End"
-                                   VerticalOptions="Start"
-                                   Margin="0,20,-15,0"
-                                   Rotation="-45" />
-
-                            <!-- SE -->
-                            <Label Text="SE" 
-                                   FontSize="14" 
-                                   TextColor="#999"
-                                   HorizontalOptions="End"
-                                   VerticalOptions="End"
-                                   Margin="0,0,-15,25"
-                                   Rotation="45" />
-
-                            <!-- SW -->
-                            <Label Text="SW" 
-                                   FontSize="14" 
-                                   TextColor="#999"
-                                   HorizontalOptions="Start"
-                                   VerticalOptions="End"
-                                   Margin="-20,0,0,25"
-                                   Rotation="-45" />
-
-                            <!-- NW -->
-                            <Label Text="NW" 
-                                   FontSize="14" 
-                                   TextColor="#999"
-                                   HorizontalOptions="Start"
-                                   VerticalOptions="Start"
-                                   Margin="-25,20,0,0"
-                                   Rotation="45" />
-                        </Grid>
-
-                        <!-- Center dot -->
-                        <Ellipse WidthRequest="12" 
-                                 HeightRequest="12"
-                                 Fill="#FF8C00"
-                                 HorizontalOptions="Center"
-                                 VerticalOptions="Center" />
-
-                        <!-- Navigation Arrow -->
-                        <AbsoluteLayout x:Name="ArrowContainer" 
-                                        WidthRequest="280" 
-                                        HeightRequest="280"
-                                        Rotation="0"
-                                        HorizontalOptions="Center"
-                                        VerticalOptions="Center">
-
-                            <!-- Red arrow pointing to target -->
-                            <Path AbsoluteLayout.LayoutBounds="0,0,280,280"
-                                  AbsoluteLayout.LayoutFlags="None">
-                                <Path.Data>
-                                    <PathGeometry>
-                                            <PathFigure StartPoint="140,60" IsClosed="True">
-                                            <LineSegment Point="125,140"/>
-                                            <LineSegment Point="140,135"/>
-                                            <LineSegment Point="155,140"/>
-                                        </PathFigure>
-                                    </PathGeometry>
-                                </Path.Data>
-                                <Path.Fill>
-                                    <SolidColorBrush Color="#FF4444"/>
-                                </Path.Fill>
-                                <Path.Stroke>
-                                    <SolidColorBrush Color="#CC0000"/>
-                                </Path.Stroke>
-                                <Path.StrokeThickness>2</Path.StrokeThickness>
-                            </Path>
-                        </AbsoluteLayout>
-
-                        <!-- Heading degree display -->
-                        <Label x:Name="HeadingLabel" 
-                               Text="0°"
-                               FontSize="16"
-                               FontAttributes="Bold"
-                               TextColor="#FF8C00"
-                               BackgroundColor="#1a1a1a"
-                               Padding="8,4"
-                               HorizontalOptions="Center"
-                               VerticalOptions="End"
-                               Margin="0,0,0,75" />
+    <Grid MaximumWidthRequest="540" Padding="18,8">
+        <ScrollView x:Name="Dashboard">
+            <VerticalStackLayout Spacing="6">
+                <Grid ColumnDefinitions="*,Auto,48" ColumnSpacing="4">
+                    <Label Text="Simple Navigator" FontFamily="OpenSansSemibold" FontSize="18" VerticalOptions="Center"/>
+                    <Label Grid.Column="1" x:Name="AccuracyLabel" VerticalOptions="Center" FontSize="12"
+                           TextColor="{AppThemeBinding Light=#00766A, Dark=#55E4BF}"/>
+                    <Grid Grid.Column="2">
+                        <Path Data="M0,4 H5 M11,4 H22 M0,12 H13 M19,12 H22 M0,20 H5 M11,20 H22 M5,1 H11 V7 H5 Z M13,9 H19 V15 H13 Z M5,17 H11 V23 H5 Z"
+                              HorizontalOptions="Center" VerticalOptions="Center" StrokeThickness="1.7"
+                              Stroke="{AppThemeBinding Light=#102930, Dark=#F2FAF9}"/>
+                        <Button Clicked="OpenSettings" SemanticProperties.Description="{loc:Translate Key=Settings}"/>
                     </Grid>
-                </VerticalStackLayout>
-            </Border>
+                </Grid>
+                <Border>
+                    <Grid>
+                        <Grid ColumnDefinitions="24,*,20" ColumnSpacing="12" Padding="16,10">
+                            <Path Data="M11,25 C8,21 1,15 1,10 A10,10 0 1 1 21,10 C21,15 14,21 11,25 Z M7,10 A4,4 0 1 0 15,10 A4,4 0 1 0 7,10"
+                                  VerticalOptions="Center" StrokeThickness="2" Stroke="{AppThemeBinding Light=#00766A, Dark=#55E4BF}"/>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="{loc:Translate Key=Target}" Style="{StaticResource Detail}"/>
+                                <Label x:Name="TargetName" FontFamily="OpenSansSemibold" FontSize="18" LineBreakMode="TailTruncation"/>
+                                <Label x:Name="TargetLocationLabel" Style="{StaticResource Detail}"/>
+                            </VerticalStackLayout>
+                            <Path Grid.Column="2" Data="M1,1 L8,8 L15,1" VerticalOptions="Center" StrokeThickness="2"
+                                  Stroke="{AppThemeBinding Light=#00766A, Dark=#55E4BF}"/>
+                        </Grid>
+                        <Button Clicked="OpenPlaces" SemanticProperties.Description="{loc:Translate Key=ChooseLocationTitle}"/>
+                    </Grid>
+                </Border>
+                <Label x:Name="DistanceLabel" FontSize="43" FontFamily="OpenSansSemibold" HorizontalTextAlignment="Center"/>
+                <Label Text="{loc:Translate Key=Direct}" Style="{StaticResource Detail}" HorizontalTextAlignment="Center"/>
+                <GraphicsView x:Name="Dial" HeightRequest="274" InputTransparent="True"/>
+                <Label x:Name="Guidance" FontFamily="OpenSansSemibold" FontSize="19" HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light=#00766A, Dark=#55E4BF}"/>
+                <Label x:Name="HeadingLabel" Style="{StaticResource Detail}" HorizontalTextAlignment="Center"/>
+                <Button x:Name="LocationSettingsButton" IsVisible="False"
+                        Clicked="OpenLocationSettings"
+                        BorderWidth="1" BorderColor="{AppThemeBinding Light=#00766A, Dark=#55E4BF}"
+                        HorizontalOptions="Center" Padding="18,6" LineBreakMode="WordWrap"/>
+                <Label x:Name="PermissionHint" IsVisible="False" Style="{StaticResource Detail}"
+                       Text="{loc:Translate Key=PermissionPath}" HorizontalTextAlignment="Center"/>
+                <Button x:Name="NavigateButton" Clicked="OnShowDirectionClicked" Margin="0,8,0,0" MinimumHeightRequest="54"
+                        BackgroundColor="{AppThemeBinding Light=#00766A, Dark=#55E4BF}"
+                        TextColor="{AppThemeBinding Light=White, Dark=#0C191E}" FontSize="16"/>
+                <Button x:Name="StopButton" BackgroundColor="{AppThemeBinding Light=White, Dark=#15272E}" Margin="0,8,0,0" MinimumHeightRequest="54" IsVisible="False" Clicked="OnShowDirectionClicked" Text="{loc:Translate Key=StopNavigation}"/>
+                <Button Text="{loc:Translate Key=SaveCurrentLocation}" Clicked="OnSaveLocationClicked"/>
+                <Label x:Name="GpsLabel" Style="{StaticResource Detail}" HorizontalTextAlignment="Center"/>
+            </VerticalStackLayout>
+        </ScrollView>
 
-            <!-- Target Information -->
-            <Border BackgroundColor="#1a1a1a" Stroke="#333" StrokeShape="RoundRectangle 10" Padding="15">
-                <VerticalStackLayout Spacing="8">
-                   
-                    <!-- Target position Label -->
-                    <Label x:Name="TargetPositionLabel" 
-                           Text="{localization:Translate Key=TargetGpsPositionLabel}" 
-                           FontSize="14" 
-                           FontAttributes="Bold" 
-                           HorizontalTextAlignment="Center" 
-                           TextColor="LightGray"/>
+        <Grid x:Name="PlacesPanel" IsVisible="False" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Button Text="{loc:Translate Key=Back}" Clicked="GoHome"/>
+                <Label Grid.Column="1" Text="{loc:Translate Key=Places}" FontSize="21" FontFamily="OpenSansSemibold" VerticalOptions="Center"/>
+            </Grid>
+            <CollectionView x:Name="Places" Grid.Row="1">
+                <CollectionView.EmptyView>
+                    <Label Text="{loc:Translate Key=EmptyPlaces}" Margin="16,30" HorizontalTextAlignment="Center"/>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:SavedLocation">
+                        <Border Margin="0,4">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Grid>
+                                    <VerticalStackLayout Padding="14">
+                                        <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" FontSize="17"/>
+                                        <Label Text="{Binding Coordinates}" Style="{StaticResource Detail}"/>
+                                    </VerticalStackLayout>
+                                    <Button Clicked="OnLocationSelected" SemanticProperties.Description="{Binding DisplayText}"/>
+                                </Grid>
+                                <Button Grid.Column="1" Text="{loc:Translate Key=Edit}" Clicked="OnEditLocationClicked"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+            <Button Grid.Row="2" Text="{loc:Translate Key=AddManualCoordinates}" Clicked="OnAddManualLocationClicked"/>
+            <Button Grid.Row="3" Text="{loc:Translate Key=SaveCurrentLocation}" Clicked="OnSaveLocationClicked"
+                    BackgroundColor="{AppThemeBinding Light=#00766A, Dark=#55E4BF}" TextColor="{AppThemeBinding Light=White, Dark=#0C191E}"/>
+        </Grid>
 
-                    <Label x:Name="TargetLocationLabel" 
-                           Text="{localization:Translate Key=TargetGpsNotAvailable}" 
-                           FontSize="16" 
-                           HorizontalTextAlignment="Center" 
-                           TextColor="White"/>
-
-                    <!-- Distance Display -->
-                    <Label x:Name="DistanceLabel" 
-                           Text="{localization:Translate Key=DistanceNotAvailable}" 
-                           FontSize="20" 
-                           FontAttributes="Bold" 
-                           HorizontalTextAlignment="Center" 
-                           TextColor="White"/>
-                </VerticalStackLayout>
-            </Border>
-
-            <!-- Location Management -->
-            <Border BackgroundColor="#1a1a1a" Stroke="#333" StrokeShape="RoundRectangle 10" Padding="15" Margin="0,10">
-                <VerticalStackLayout Spacing="10">
-                    
-                    <!-- Save Current Location Button -->
-                    <Button x:Name="SaveLocationButton" 
-                            Text="{localization:Translate Key=SaveCurrentLocation}" 
-                            Clicked="OnSaveLocationClicked" 
-                            BackgroundColor="Green" 
-                            TextColor="White" />
-
-                    <!-- Add Manual Location Button -->
-                    <Button x:Name="AddManualLocationButton" 
-                            Text="{localization:Translate Key=AddManualCoordinates}" 
-                            Clicked="OnAddManualLocationClicked" 
-                            BackgroundColor="Purple" 
-                            TextColor="White" />
-
-                    <!-- Saved Locations Picker -->
-                    <Label Text="{localization:Translate Key=SelectSavedLocationLabel}" 
-                           FontSize="14" 
-                           TextColor="White" />
-
-                    <Picker x:Name="SavedLocationsPicker" 
-                            Title="{localization:Translate Key=ChooseLocationTitle}" 
-                            BackgroundColor="Gray" 
-                            TextColor="Black" 
-                            SelectedIndexChanged="OnLocationSelected" 
-                            IsVisible="False" 
-                            ItemDisplayBinding="{Binding DisplayText}" />
-
-                    <!-- Edit Location Button -->
-                    <Button x:Name="EditLocationButton" 
-                            Text="{localization:Translate Key=EditSelectedLocation}" 
-                            Clicked="OnEditLocationClicked" 
-                            BackgroundColor="#FF8C00" 
-                            TextColor="White" 
-                            IsVisible="False" />
-                </VerticalStackLayout>
-            </Border>
-
-            <!-- Language -->
-            <Border BackgroundColor="#1a1a1a" Stroke="#333" StrokeShape="RoundRectangle 10" Padding="10" Margin="0,10">
-                <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
-                    <Label Text="{localization:Translate Key=LanguageLabel}"
-               FontSize="14"
-               TextColor="White"
-               VerticalOptions="Center" />
-                    <Picker x:Name="LanguagePicker"
-                Title="{localization:Translate Key=LanguageLabel}"
-                BackgroundColor="LightBlue"
-                TextColor="Black"
-                ItemDisplayBinding="{Binding Name}"
-                SelectedIndexChanged="OnLanguageChanged" />
-                </HorizontalStackLayout>
-            </Border>
-
-        </VerticalStackLayout>
-    </ScrollView>
+        <ScrollView x:Name="SettingsPanel" IsVisible="False">
+            <VerticalStackLayout Spacing="14">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Button Text="{loc:Translate Key=Back}" Clicked="GoHome"/>
+                    <Label Grid.Column="1" Text="{loc:Translate Key=Settings}" FontSize="21" FontFamily="OpenSansSemibold" VerticalOptions="Center"/>
+                </Grid>
+                <Label Text="{loc:Translate Key=LanguageLabel}"/>
+                <Border Padding="12,4">
+                    <Picker x:Name="LanguagePicker" ItemDisplayBinding="{Binding Name}" SelectedIndexChanged="OnLanguageChanged"/>
+                </Border>
+                <Label Text="{loc:Translate Key=Theme}"/>
+                <Border Padding="12,4">
+                    <Picker x:Name="ThemePicker" SelectedIndexChanged="OnThemeChanged"/>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
 </ContentPage>
