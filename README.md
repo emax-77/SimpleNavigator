@@ -5,6 +5,7 @@
 - locating your parked car in a huge parking lot :)
 
 ### What's new
+- major UI update
 - multilingual support (English & Slovak)
 - location management
 
